@@ -20,56 +20,110 @@ def detectar_linha(frame):
     _, mascara = cv2.threshold(imagemCinza, 80, 255, cv2.THRESH_BINARY_INV)
 
     #define a area que vai ser processada
-    roi = mascara[300:480, :]
+    roiInferior = mascara[300:480, :]
+    roiSuperior = mascara[200:300, :]
 
-    #acha os contornos das linhas
-    contornos, hierarquia = cv2.findContours(
-        roi, 
+    #acha os contornos das linhas inferiores
+    contornosInferior, hierarquiaInferior = cv2.findContours(
+        roiInferior, 
         cv2.RETR_EXTERNAL,
         cv2.CHAIN_APPROX_SIMPLE
     )
+    #acha os contornos das linhas superiores
+    contornosSuperior, hierarquiaSuperior = cv2.findContours(
+        roiSuperior, 
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE
+    )
+
+    #evita que essas variaveis nunca sejam criadas
+    centroSuperior = None
+    momentosSUP = None
+    retanguloSUP = None
+
+    if contornosSuperior:
+        maior_contornoSUP = max(contornosSuperior, key=cv2.contourArea)
+        xSUP, ySUP, larguraSUP, alturaSUP = cv2.boundingRect(maior_contornoSUP)
+        momentosSUP = cv2.moments(maior_contornoSUP)
+
+        retanguloSUP = (xSUP, ySUP, larguraSUP, alturaSUP)
+
+        if momentosSUP["m00"] > 0:
+            centroSuperior = int(momentosSUP["m10"] / momentosSUP["m00"])
+
     #acha o maior contorno e calcula o tamanho e posição do retangulo indicador
-    if contornos:
-        maior_contorno = max(contornos, key=cv2.contourArea)
-        x, y, largura, altura = cv2.boundingRect(maior_contorno)
-        momentos = cv2.moments(maior_contorno)
 
-    else:
-        return None, mascara, None
+    centroInferior = None
+    retanguloINF = None
+    erroNormal = None
 
+    if contornosInferior:
+        maior_contornoINF = max(contornosInferior, key=cv2.contourArea)
+        xINF, yINF, larguraINF, alturaINF = cv2.boundingRect(maior_contornoINF)
+        momentosINF = cv2.moments(maior_contornoINF)
+
+        retanguloINF =(xINF, yINF, larguraINF, alturaINF)
     #se houver branco na imagem ela calcula a linha cinza
-    if momentos["m00"] > 0:
-        centrox = int(momentos["m10"] / momentos["m00"])
-        return centrox, mascara, (x,y,largura,altura)
+        if momentosINF["m00"] > 0:
+            centroInferior = int(momentosINF["m10"] / momentosINF["m00"])
+            
+            #calcula o erro de acordo com a distancia da linha do centro
+            erro =  centroInferior - 320
+            erroNormal = erro / (frame.shape[1] / 2)
 
-    else:
-        return None, mascara, None
+    return centroInferior, centroSuperior, erroNormal, mascara, retanguloINF, retanguloSUP
 
 def gerar_video():
     while True:
 
         #captura a imagem
         frame = camera.capture_array()
+        visualizacao = frame.copy()
 
-        centrox, mascara, retangulo = detectar_linha(frame)
+        centroInferior, centroSuperior, erroNormal, mascara, retanguloINF, retanguloSUP = detectar_linha(frame)
 
         #desenha o retangulo que mostra onde o rasp esta lendo
-        cv2.rectangle(mascara, (0, 300), (639, 479), 127, 2)
+        cv2.rectangle(visualizacao, (0, 300), (639, 479), (255,0,0), 2)
+        
+        if erroNormal is not None:
+            cv2.putText(visualizacao
+                        , f"erro: {erroNormal}"
+                        , (10, 30)
+                        , cv2.FONT_HERSHEY_SIMPLEX
+                        , 0.7
+                        , (255,255,255)
+                        , 2)
 
-        if retangulo is not None:
+
+        if retanguloINF is not None:
             #desempacota o retangulo
-            x, y, largura, altura = retangulo
+            x, y, largura, altura = retanguloINF
 
             #cria um retangulo de acordo com as cordenadas e proporções da linha
-            cv2.rectangle(mascara, (x, y +300)
+            cv2.rectangle(visualizacao, (x, y +300)
                           , (x + largura, y + 300 + altura)
-                          , 127, 4)
+                          , (0,255,0), 4)
 
         #posiciona a linha central que segue a linha da pista 
-        if centrox is not None:
-            cv2.line(mascara, (centrox, 0), (centrox, 480), 127, 2)
+        if centroInferior is not None:
+            cv2.circle(visualizacao, (centroInferior,390), 6, (0, 255, 0), -1)
 
-        sucesso, imagem = cv2.imencode(".jpg", mascara)
+
+        if retanguloSUP is not None:
+            #desempacota o retangulo
+            x, y, largura, altura = retanguloSUP
+
+            #cria um retangulo de acordo com as cordenadas e proporções da linha
+            cv2.rectangle(visualizacao
+                          , (x, y +200)
+                          , (x + largura, y + 200 + altura)
+                          , (255,0,0), 4)
+
+        #posiciona a linha central que segue a linha da pista 
+        if centroSuperior is not None:
+            cv2.circle(visualizacao, (centroSuperior,250), 6, (255, 0, 0), -1)
+
+        sucesso, imagem = cv2.imencode(".jpg", visualizacao)
 
         if not sucesso:
             continue
