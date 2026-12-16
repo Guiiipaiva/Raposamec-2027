@@ -137,14 +137,13 @@ def gerar_video():
                                 , (0,255,255)
                                 , 2)
         
-        if erroNormal is not None:
-            cv2.putText(visualizacao
-                        , f"erro: {erroNormal}"
-                        , (10, 30)
-                        , cv2.FONT_HERSHEY_SIMPLEX
-                        , 0.7
-                        , (255,255,255)
-                        , 2)
+        cv2.putText(visualizacao,
+            f"erro: {erroNormal}",
+            (10, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            (255,255,255),
+            2)
         
         if angulo is not None:
             cv2.putText(visualizacao
