@@ -18,10 +18,13 @@ from raspberry.visao.cores import (
     identificar_lado_verde
 )
 
+from raspberry.comunicacao.comunicacao_rasp import conectar_spike, encerrar_spike
+
 app = Flask(__name__)
 
 #cria e cofigura a camera
 camera = iniciar_camera()
+spike = conectar_spike()
 
 def gerar_video():
     while True:
@@ -39,6 +42,14 @@ def gerar_video():
             countPreto1, countPreto2, countPreto3, countPreto4, countPreto5
         ) = detectar_linha(frame)
 
+        correcao = int(erroNormal * 100)
+        mensagem = f"E {correcao}\r\n".encode("utf-8")
+        try:
+            spike.write(mensagem)
+        except KeyboardInterrupt:
+            print("Encerrado pelo usuário")
+            encerrar_spike(spike)
+            
         possuiInterseccao = interseccao(countPreto1, countPreto2)
 
         # Detecta as regiões verdes
