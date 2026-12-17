@@ -2,7 +2,7 @@ import serial
 import time
 
 def conectar_spike():
-    PORTA_USB = 'COM8'  # Confirme se continua sendo COM8
+    PORTA_USB = '/dev/ttyacm0'  # Para o rasp vira isso esquisito
 
     # Código Python que será injetado direto no SPIKE Prime via USB
     # ATENÇÃO: Ajuste port.A (Esquerda) e port.B (Direita) se seus motores estiverem em outras portas
