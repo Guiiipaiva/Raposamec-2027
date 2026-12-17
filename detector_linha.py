@@ -62,8 +62,6 @@ def gerar_video():
             mascara
         )
 
-        print(ladosVerdes)
-
         for centroX, centroY, area in regioesVerdes:
             cv2.circle(
                 visualizacao,

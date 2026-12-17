@@ -2,53 +2,53 @@ import serial
 import time
 
 def conectar_spike():
-    PORTA_USB = '/dev/ttyacm0'  # Para o rasp vira isso esquisito
+    PORTA_USB = '/dev/ttyACM0'  # Para o rasp vira isso esquisito
 
     # Código Python que será injetado direto no SPIKE Prime via USB
     # ATENÇÃO: Ajuste port.A (Esquerda) e port.B (Direita) se seus motores estiverem em outras portas
     CODIGO_ROBO = """import sys, uselect
-    from hub import port, light_matrix
-    import motor_pair, runloop
+from hub import port, light_matrix
+import motor_pair, runloop
 
-    motor_pair.unpair(motor_pair.PAIR_1)
-    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
+motor_pair.unpair(motor_pair.PAIR_1)
+motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
 
-    poll_obj = uselect.poll()
-    poll_obj.register(sys.stdin, uselect.POLLIN)
+poll_obj = uselect.poll()
+poll_obj.register(sys.stdin, uselect.POLLIN)
 
-    KP = 1.0
-    VELOCIDADE_BASE = 100
+KP = 2.0
+VELOCIDADE_BASE = 500
 
-    async def main():
-        light_matrix.write("OK")
-        erro = 0
-        while True:
-            if poll_obj.poll(0):
-                linha = sys.stdin.readline().strip()
-                partes = linha.split()
-                if not partes:
-                    continue
-                if partes[0] == "E" and len(partes) > 1:
-                    try:
-                        erro = int(float(partes[1]))
-                    except ValueError:
-                        pass
-                elif partes[0] == "V" and len(partes) > 1:
-                    if partes[1] == "ESQ":
-                        await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, -100, velocity=VELOCIDADE_BASE)
-                    elif partes[1] == "DIR":
-                        await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, 100, velocity=VELOCIDADE_BASE)
-                    else:
-                        await motor_pair.move_for_degrees(motor_pair.PAIR_1, 1440, 0, velocity=VELOCIDADE_BASE)
-                elif partes[0] == "PARAR":
-                    motor_pair.stop(motor_pair.PAIR_1)
-                    break
-            direcao = max(-100, min(100, int(erro * KP)))
-            motor_pair.move(motor_pair.PAIR_1, direcao, velocity=VELOCIDADE_BASE)
-            await runloop.sleep_ms(20)
+async def main():
+    light_matrix.write("OK")
+    erro = 0
+    while True:
+        if poll_obj.poll(0):
+            linha = sys.stdin.readline().strip()
+            partes = linha.split()
+            if not partes:
+                continue
+            if partes[0] == "E" and len(partes) > 1:
+                try:
+                    erro = int(float(partes[1]))
+                except ValueError:
+                    pass
+            elif partes[0] == "V" and len(partes) > 1:
+                if partes[1] == "ESQ":
+                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, -100, velocity=VELOCIDADE_BASE)
+                elif partes[1] == "DIR":
+                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, 100, velocity=VELOCIDADE_BASE)
+                else:
+                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 1440, 0, velocity=VELOCIDADE_BASE)
+            elif partes[0] == "PARAR":
+                motor_pair.stop(motor_pair.PAIR_1)
+                break
+        direcao = (max(-100, min(100, int(erro * KP)))) * -1
+        motor_pair.move(motor_pair.PAIR_1, direcao, velocity=VELOCIDADE_BASE)
+        await runloop.sleep_ms(20)
 
-    runloop.run(main())
-    """
+runloop.run(main())
+"""
 
 
     print("Conectando ao SPIKE Prime...")

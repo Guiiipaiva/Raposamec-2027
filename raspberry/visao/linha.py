@@ -66,7 +66,7 @@ def detectar_linha(frame):
     yInferior = None
     centroInferior = None
     retanguloINF = None
-    erroNormal = None
+    erroNormal = 0
 
     if contornosInferior:
         maior_contornoINF = max(contornosInferior, key=cv2.contourArea)
