@@ -17,38 +17,60 @@ def detectar_verde(frame):
     return mascaraVerde
 
 
-def contar_verde(mascaraVerde):
+def encontrar_regioes_verdes(mascaraVerde):
     altura, largura = mascaraVerde.shape
 
     yInicio = 350
     regiaoProx = mascaraVerde[yInicio:altura, :]
 
-    metade = largura // 2
+    quantidade, rotulos, estatisticas, centroides = (
+        cv2.connectedComponentsWithStats(
+            regiaoProx,
+            connectivity=8
+        )
+    )
 
-    regiaoEsq = regiaoProx[:, :metade]
-    regiaoDir = regiaoProx[:, metade:]
+    regioes = []
 
-    pixelEsq = cv2.countNonZero(regiaoEsq)
-    pixelDir = cv2.countNonZero(regiaoDir)
+    for i in range(1, quantidade):
+        area = estatisticas[i, cv2.CC_STAT_AREA]
 
-    return pixelEsq, pixelDir
+        if area > 50:
+            centroX = int(centroides[i][0])
+            centroY = int(centroides[i][1]) + yInicio
 
-def identificar_verde(mascaraVerde):
-    pixelEsq, pixelDir = contar_verde(mascaraVerde)
+            regioes.append((centroX, centroY, area))
 
-    limite = 300
+    return regioes
 
-    esquerda = pixelEsq > limite
-    direita = pixelDir > limite
+def identificar_lado_verde(regioesVerdes, mascaraLinha):
+    resultados = []
 
-    if esquerda and direita:
-        return "os dois"
+    altura, largura = mascaraLinha.shape
 
-    elif esquerda:
-        return "esquerda"
+    for centroX, centroY, area in regioesVerdes:
 
-    elif direita:
-        return "direita"
+        # Analisa uma pequena faixa horizontal na altura do verde
+        yInicio = max(0, centroY - 5)
+        yFim = min(altura, centroY + 6)
 
-    else:
-        return "nenhum"
+        faixaLinha = mascaraLinha[yInicio:yFim, :]
+
+        # Encontra os pixels brancos da máscara (linha preta original)
+        pontosLinha = cv2.findNonZero(faixaLinha)
+
+        if pontosLinha is None:
+            resultados.append("indefinido")
+            continue
+
+        # Calcula o centro horizontal da linha
+        centroLinha = int(np.mean(pontosLinha[:, 0, 0]))
+
+        if centroX < centroLinha:
+            resultados.append("esquerda")
+        elif centroX > centroLinha:
+            resultados.append("direita")
+        else:
+            resultados.append("indefinido")
+
+    return resultados

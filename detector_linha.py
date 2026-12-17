@@ -14,8 +14,8 @@ from raspberry.visao.linha import (
 
 from raspberry.visao.cores import (
     detectar_verde,
-    contar_verde,
-    identificar_verde
+    encontrar_regioes_verdes,
+    identificar_lado_verde
 )
 
 app = Flask(__name__)
@@ -30,33 +30,37 @@ def gerar_video():
         frame = capturar_frame(camera)
         visualizacao = frame.copy()
 
-        mascaraVerde = detectar_verde(frame)
-
-        verde= identificar_verde(mascaraVerde)
-
-        # Converte a máscara para RGB
-        mascaraRGB = cv2.cvtColor(mascaraVerde, cv2.COLOR_GRAY2RGB)
-
-        # Reduz a máscara para uma visualização menor
-        mascaraMini = cv2.resize(mascaraRGB, (160, 120))
-
-        # Coloca a máscara no canto superior direito
-        visualizacao[0:120, 480:640] = mascaraMini
-
-
-        centroInferior, centroSuperior, ySuperior, yInferior, erroNormal, deltax, mascara, retanguloINF, retanguloSUP, angulo, quantidadeInferior, quantidadeSuperior, contornosInferior, contornosSuperior, countPreto1, countPreto2, countPreto3, countPreto4, countPreto5 = detectar_linha(frame)
+        # Detecta a linha preta
+        (
+            centroInferior, centroSuperior, ySuperior, yInferior,
+            erroNormal, deltax, mascara, retanguloINF, retanguloSUP,
+            angulo, quantidadeInferior, quantidadeSuperior,
+            contornosInferior, contornosSuperior,
+            countPreto1, countPreto2, countPreto3, countPreto4, countPreto5
+        ) = detectar_linha(frame)
 
         possuiInterseccao = interseccao(countPreto1, countPreto2)
 
-        cv2.putText(
-            visualizacao,
-            f"Verde: {verde}",
-            (400, 380),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
-            (255, 255, 255),
-            2
+        # Detecta as regiões verdes
+        mascaraVerde = detectar_verde(frame)
+        regioesVerdes = encontrar_regioes_verdes(mascaraVerde)
+
+        # Identifica o lado de cada região verde em relação à linha
+        ladosVerdes = identificar_lado_verde(
+            regioesVerdes,
+            mascara
         )
+
+        print(ladosVerdes)
+
+        for centroX, centroY, area in regioesVerdes:
+            cv2.circle(
+                visualizacao,
+                (centroX, centroY),
+                6,
+                (0, 255, 0),
+                -1
+            )
 
         cv2.putText(visualizacao, f"220: {countPreto1}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
         cv2.putText(visualizacao, f"235: {countPreto2}", (10, 115), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
