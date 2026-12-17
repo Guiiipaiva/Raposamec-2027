@@ -12,7 +12,11 @@ from raspberry.visao.linha import (
     interseccao
 )
 
-from raspberry.visao.cores import detectar_verde
+from raspberry.visao.cores import (
+    detectar_verde,
+    contar_verde,
+    identificar_verde
+)
 
 app = Flask(__name__)
 
@@ -28,6 +32,8 @@ def gerar_video():
 
         mascaraVerde = detectar_verde(frame)
 
+        verde= identificar_verde(mascaraVerde)
+
         # Converte a máscara para RGB
         mascaraRGB = cv2.cvtColor(mascaraVerde, cv2.COLOR_GRAY2RGB)
 
@@ -41,6 +47,16 @@ def gerar_video():
         centroInferior, centroSuperior, ySuperior, yInferior, erroNormal, deltax, mascara, retanguloINF, retanguloSUP, angulo, quantidadeInferior, quantidadeSuperior, contornosInferior, contornosSuperior, countPreto1, countPreto2, countPreto3, countPreto4, countPreto5 = detectar_linha(frame)
 
         possuiInterseccao = interseccao(countPreto1, countPreto2)
+
+        cv2.putText(
+            visualizacao,
+            f"Verde: {verde}",
+            (400, 380),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.6,
+            (255, 255, 255),
+            2
+        )
 
         cv2.putText(visualizacao, f"220: {countPreto1}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
         cv2.putText(visualizacao, f"235: {countPreto2}", (10, 115), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)

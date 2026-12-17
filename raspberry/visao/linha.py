@@ -1,4 +1,5 @@
 """Detecção da linha preta e cálculo do erro para o controlador PID."""
+"""Detecção da linha preta e cálculo do erro para o controlador PID."""
 import cv2
 import numpy as np
 
@@ -26,15 +27,16 @@ def detectar_linha(frame):
     roiInferior = mascara[300:480, :]
     roiSuperior = mascara[200:300, :]
 
-    #acha os contornos das linhas inferiores
-    contornosInferior = cv2.findContours(
-        roiInferior, 
+    # Acha os contornos das linhas inferiores
+    contornosInferior, hierarquiaInferior = cv2.findContours(
+        roiInferior,
         cv2.RETR_EXTERNAL,
         cv2.CHAIN_APPROX_SIMPLE
     )
-    #acha os contornos das linhas superiores
-    contornosSuperior = cv2.findContours(
-        roiSuperior, 
+
+    # Acha os contornos das linhas superiores
+    contornosSuperior, hierarquiaSuperior = cv2.findContours(
+        roiSuperior,
         cv2.RETR_EXTERNAL,
         cv2.CHAIN_APPROX_SIMPLE
     )

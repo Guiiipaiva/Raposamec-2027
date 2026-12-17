@@ -15,3 +15,40 @@ def detectar_verde(frame):
     )
 
     return mascaraVerde
+
+
+def contar_verde(mascaraVerde):
+    altura, largura = mascaraVerde.shape
+
+    yInicio = 350
+    regiaoProx = mascaraVerde[yInicio:altura, :]
+
+    metade = largura // 2
+
+    regiaoEsq = regiaoProx[:, :metade]
+    regiaoDir = regiaoProx[:, metade:]
+
+    pixelEsq = cv2.countNonZero(regiaoEsq)
+    pixelDir = cv2.countNonZero(regiaoDir)
+
+    return pixelEsq, pixelDir
+
+def identificar_verde(mascaraVerde):
+    pixelEsq, pixelDir = contar_verde(mascaraVerde)
+
+    limite = 300
+
+    esquerda = pixelEsq > limite
+    direita = pixelDir > limite
+
+    if esquerda and direita:
+        return "os dois"
+
+    elif esquerda:
+        return "esquerda"
+
+    elif direita:
+        return "direita"
+
+    else:
+        return "nenhum"
