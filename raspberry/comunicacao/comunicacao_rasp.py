@@ -7,7 +7,7 @@ def conectar_spike():
     # Código Python que será injetado direto no SPIKE Prime via USB
     # ATENÇÃO: Ajuste port.A (Esquerda) e port.B (Direita) se seus motores estiverem em outras portas
     CODIGO_ROBO = """import sys, uselect
-from hub import port, light_matrix
+from hub import port, light_matrix, motion_sensor
 import motor_pair, runloop
 
 motor_pair.unpair(motor_pair.PAIR_1)
@@ -35,18 +35,41 @@ async def main():
                     pass
             elif partes[0] == "V" and len(partes) > 1:
                 if partes[1] == "ESQ":
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, -100, velocity=VELOCIDADE_BASE)
+                    motion_sensor.reset_yaw(0)
+                    await runloop.sleep_ms(50)
+                    await motor_pair.move(motor_pair.PAIR_1, -100, velocity=VELOCIDADE_BASE)
+                    while True:
+                        yaw, pitch, roll = motion_sensor.tilt_angles()
+                        angulo_guinada = yaw * -0.1
+                        await runloop.sleep_ms(100)
+                        if angulo_guinada > 90:
+                            break
                 elif partes[1] == "DIR":
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, 100, velocity=VELOCIDADE_BASE)
+                    motion_sensor.reset_yaw(0)
+                    await runloop.sleep_ms(50)
+                    await motor_pair.move(motor_pair.PAIR_1, 100, velocity=VELOCIDADE_BASE)
+                    while True:
+                        yaw, pitch, roll = motion_sensor.tilt_angles()
+                        angulo_guinada = yaw * -0.1
+                        await runloop.sleep_ms(100)
+                        if angulo_guinada < -90:
+                            break
                 else:
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 1440, 0, velocity=VELOCIDADE_BASE)
+                    motion_sensor.reset_yaw(0)
+                    await runloop.sleep_ms(50)
+                    await motor_pair.move(motor_pair.PAIR_1, 100, velocity=VELOCIDADE_BASE)
+                    while True:
+                        yaw, pitch, roll = motion_sensor.tilt_angles()
+                        angulo_guinada = yaw * -0.1
+                        await runloop.sleep_ms(100)
+                        if angulo_guinada > 180:
+                            break
             elif partes[0] == "PARAR":
                 motor_pair.stop(motor_pair.PAIR_1)
                 break
         direcao = (max(-100, min(100, int(erro * KP)))) * -1
         motor_pair.move(motor_pair.PAIR_1, direcao, velocity=VELOCIDADE_BASE)
         await runloop.sleep_ms(20)
-
 runloop.run(main())
 """
 
