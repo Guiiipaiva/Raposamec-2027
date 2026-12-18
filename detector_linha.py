@@ -7,6 +7,7 @@ from raspberry.visao.camera import (
     encerrar_camera
 )
 
+
 from raspberry.visao.linha import (
     detectar_linha,
     interseccao
