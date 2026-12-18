@@ -10,7 +10,8 @@ from raspberry.visao.camera import (
 
 from raspberry.visao.linha import (
     detectar_linha,
-    interseccao
+    analisar_segmentos,
+    detectar_interseccao
 )
 
 from raspberry.visao.cores import (
@@ -43,6 +44,13 @@ def gerar_video():
             countPreto1, countPreto2, countPreto3, countPreto4, countPreto5
         ) = detectar_linha(frame)
 
+        segmentos1 = analisar_segmentos(mascara, 220)
+        segmentos2 = analisar_segmentos(mascara, 235)
+        segmentos3 = analisar_segmentos(mascara, 250)
+        segmentos4 = analisar_segmentos(mascara, 265)
+        segmentos5 = analisar_segmentos(mascara, 280)
+
+
         correcao = int(erroNormal * 100)
         mensagem = f"E {correcao}\r\n".encode("utf-8")
         try:
@@ -50,8 +58,6 @@ def gerar_video():
         except KeyboardInterrupt:
             print("Encerrado pelo usuário")
             encerrar_spike(spike)
-            
-        possuiInterseccao = interseccao(countPreto1, countPreto2)
 
         # Detecta as regiões verdes
         mascaraVerde = detectar_verde(frame)
@@ -72,14 +78,45 @@ def gerar_video():
                 -1
             )
 
-        cv2.putText(visualizacao, f"220: {countPreto1}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
-        cv2.putText(visualizacao, f"235: {countPreto2}", (10, 115), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
-        cv2.putText(visualizacao, f"250: {countPreto3}", (10, 140), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
-        cv2.putText(visualizacao, f"265: {countPreto4}", (10, 165), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
-        cv2.putText(visualizacao, f"280: {countPreto5}", (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 2)
+        leituras = [
+            (220, segmentos1),
+            (235, segmentos2),
+            (250, segmentos3),
+            (265, segmentos4),
+            (280, segmentos5)
+        ]
+
+        possuiInterseccao = detectar_interseccao(leituras)
 
         for y in [220, 235, 250, 265, 280]:
-            cv2.line(visualizacao, (0, y), (639, y), (0, 255, 255), 1)
+            cv2.line(
+                visualizacao,
+                (0, y),
+                (639, y),
+                (0, 255, 255),
+                1
+            )
+
+        for y, segmentos in leituras:
+            for inicio, fim, largura in segmentos:
+
+                cv2.line(
+                    visualizacao,
+                    (inicio, y),
+                    (fim, y),
+                    (0, 0, 255),
+                    3
+                )
+
+                cv2.putText(
+                    visualizacao,
+                    str(largura),
+                    (inicio, y - 5),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.4,
+                    (255, 255, 255),
+                    1
+                )
 
         cv2.drawContours(visualizacao, contornosSuperior, -1, (255,0,0), 2, offset=(0,200))
         cv2.drawContours(visualizacao, contornosInferior, -1, (125,125,0), 2, offset=(0,300))
@@ -177,5 +214,11 @@ def video():
 if __name__ == "__main__":
     try:
         app.run(host="0.0.0.0", port=8000, threaded=True)
+
+    except KeyboardInterrupt:
+        print("Servidor encerrado pelo usuário")
+
     finally:
+        encerrar_spike(spike)
         encerrar_camera(camera)
+        print("Recursos encerrados")
