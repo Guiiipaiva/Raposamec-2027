@@ -8,8 +8,8 @@ motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
 poll_obj = uselect.poll()
 poll_obj.register(sys.stdin, uselect.POLLIN)
 
-KP = 1.0
-VELOCIDADE_BASE = 100
+KP = 2.0
+VELOCIDADE_BASE = 500
 
 async def main():
     light_matrix.write("OK")
@@ -35,7 +35,7 @@ async def main():
             elif partes[0] == "PARAR":
                 motor_pair.stop(motor_pair.PAIR_1)
                 break
-        direcao = max(-100, min(100, int(erro * KP)))
+        direcao = (max(-100, min(100, int(erro * KP)))) * -1
         motor_pair.move(motor_pair.PAIR_1, direcao, velocity=VELOCIDADE_BASE)
         await runloop.sleep_ms(20)
 
