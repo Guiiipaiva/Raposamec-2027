@@ -142,8 +142,8 @@ O projeto está em desenvolvimento. Nosso processo é evoluir por etapas, valida
 - [ ] Separar a captura da câmera do processamento da imagem.
 - [ ] Aprimorar a detecção da linha em curvas e cruzamentos.
 - [ ] Detectar marcadores coloridos de forma confiável.
-- [ ] Definir e testar a comunicação Raspberry Pi ↔ SPIKE.
-- [ ] Integrar as informações da visão ao PID executado no SPIKE.
+- [x] Definir e testar a comunicação Raspberry Pi ↔ SPIKE.
+- [x] Integrar as informações da visão ao PID executado no SPIKE.
 - [ ] Testar e ajustar o robô no percurso da OBR.
 
 ## 🧪 Como trabalhamos
