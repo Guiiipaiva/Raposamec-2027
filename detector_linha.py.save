@@ -1,0 +1,60 @@
+import cv2
+from flask import Flask, Response
+
+from raspberry.visao.camera import (
+    iniciar_camera,
+    capturar_frame,
+    encerrar_camera
+)
+
+
+from raspberry.visao.linha import (
+    detectar_linha,
+    interseccao
+)
+
+from raspberry.visao.cores import (
+    detectar_verde,
+    encontrar_regioes_verdes,
+    identificar_lado_verde
+)
+
+from raspberry.comunicacao.comunicacao_rasp import conectar_spike, encerrar_spike
+
+app = Flask(__name__)
+
+#cria e cofigura a camera
+camera = iniciar_camera()
+spike = conectar_spike()
+
+def gerar_video():
+    while True:
+
+        #captura a imagem
+        frame = capturar_frame(camera)
+        visualizacao = frame.copy()
+
+        # Detecta a linha preta
+        (
+            centroInferior, centroSuperior, ySuperior, yInferior,
+            erroNormal, deltax, mascara, retanguloINF, retanguloSUP,
+            angulo, quantidadeInferior, quantidadeSuperior,
+            contornosInferior, contornosSuperior,
+           countPreto1, countPreto2, countPreto3, countPreto4, countPreto5
+        ) = detectar_linha(frame)
+
+        correcao = int(erroNormal * 100)
+        mensagem = f"E {correcao}\r\n".encode("utf-8")
+        try:
+            spike.write(mensagem)
+        except KeyboardInterrupt:
+            print("Encerrado pelo usuário")
+            encerrar_spike(spike)
+            
+        possuiInterseccao = interseccao(countPreto1, countPreto2)
+
+        # Detecta as regiões verdes
+        mascaraVerde = detectar_verde(frame)
+        regioesVerdes = encontrar_regioes_verdes(mascaraVerde)
+
+        #
