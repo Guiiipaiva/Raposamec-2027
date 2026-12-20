@@ -96,10 +96,43 @@ def detectar_linha(frame):
 
     return centroInferior, centroSuperior, ySuperior, yInferior, erroNormal, deltax, mascara, retanguloINF, retanguloSUP, angulo, quantidadeInferior, quantidadeSuperior, contornosInferior, contornosSuperior, countPreto1, countPreto2, countPreto3, countPreto4, countPreto5
 
-def interseccao(countPreto1, countPreto2): 
-    if countPreto1 > 500 and countPreto2 > 500:
-        interseccao = True
-    else:
-        interseccao = False
+def analisar_segmentos(mascara, y):
+    linha = mascara[y, :]
 
-    return interseccao
+    segmentos = []
+    inicio = None
+
+    for x in range(len(linha)):
+
+        if linha[x] > 0 and inicio is None:
+            inicio = x
+
+        elif linha[x] == 0 and inicio is not None:
+            fim = x - 1
+            largura = fim - inicio + 1
+
+            segmentos.append((inicio, fim, largura))
+            inicio = None
+
+    if inicio is not None:
+        fim = len(linha) - 1
+        largura = fim - inicio + 1
+        segmentos.append((inicio, fim, largura))
+
+    return segmentos
+
+def detectar_interseccao(leituras, larguraMinima=100, leiturasMinimas=2):
+
+    leiturasLargas = 0
+
+    for y, segmentos in leituras:
+
+        maiorLargura = 0
+
+        for inicio, fim, largura in segmentos:
+            maiorLargura = max(maiorLargura, largura)
+
+        if maiorLargura >= larguraMinima:
+            leiturasLargas += 1
+
+    return leiturasLargas >= leiturasMinimas
