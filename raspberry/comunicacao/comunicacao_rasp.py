@@ -1,58 +1,30 @@
 import serial
 import time
+from pathlib import Path
 
 def conectar_spike():
     PORTA_USB = '/dev/ttyACM0'  # Para o rasp vira isso esquisito
 
     # Código Python que será injetado direto no SPIKE Prime via USB
     # ATENÇÃO: Ajuste port.A (Esquerda) e port.B (Direita) se seus motores estiverem em outras portas
-    CODIGO_ROBO = """import sys, uselect
-from hub import port, light_matrix
-import motor_pair, runloop
+    caminho_codigo = (
+        Path(__file__).resolve().parents[2]
+        / "spike"
+        / "main.py"
+    )
 
-motor_pair.unpair(motor_pair.PAIR_1)
-motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
-
-poll_obj = uselect.poll()
-poll_obj.register(sys.stdin, uselect.POLLIN)
-
-KP = 2.0
-VELOCIDADE_BASE = 500
-
-async def main():
-    light_matrix.write("OK")
-    erro = 0
-    while True:
-        if poll_obj.poll(0):
-            linha = sys.stdin.readline().strip()
-            partes = linha.split()
-            if not partes:
-                continue
-            if partes[0] == "E" and len(partes) > 1:
-                try:
-                    erro = int(float(partes[1]))
-                except ValueError:
-                    pass
-            elif partes[0] == "V" and len(partes) > 1:
-                if partes[1] == "ESQ":
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, -100, velocity=VELOCIDADE_BASE)
-                elif partes[1] == "DIR":
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, 100, velocity=VELOCIDADE_BASE)
-                else:
-                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 1440, 0, velocity=VELOCIDADE_BASE)
-            elif partes[0] == "PARAR":
-                motor_pair.stop(motor_pair.PAIR_1)
-                break
-        direcao = (max(-100, min(100, int(erro * KP)))) * -1
-        motor_pair.move(motor_pair.PAIR_1, direcao, velocity=VELOCIDADE_BASE)
-        await runloop.sleep_ms(20)
-
-runloop.run(main())
-"""
+    CODIGO_ROBO = caminho_codigo.read_text(
+        encoding="utf-8"
+    )
 
 
     print("Conectando ao SPIKE Prime...")
-    hub_usb = serial.Serial(PORTA_USB, 115200, timeout=1)
+    hub_usb = serial.Serial(
+        PORTA_USB,
+        115200,
+        timeout=1,
+        write_timeout=0.5
+    )
     time.sleep(1)
 
     # 1. Para qualquer programa atual e entra no modo REPL
@@ -76,22 +48,43 @@ runloop.run(main())
     time.sleep(1.5)
 
     # Lê a resposta do Hub para confirmar se houve algum erro real
-    resposta = hub_usb.read_all().decode('utf-8', errors='ignore')
-    if "Traceback" in resposta:
-        print("\n[ERRO NO ROBÔ]:\n", resposta)
-    else:
-        print("Código carregado com sucesso no robô!")
+    limite = time.monotonic() + 6
+    resposta = ""
 
-    return hub_usb
+    while time.monotonic() < limite:
+
+        resposta += hub_usb.read_all().decode(
+            "utf-8", errors="ignore"
+        )
+
+        if "Traceback" in resposta:
+            hub_usb.close()
+            raise RuntimeError(resposta)
+
+        if "ROBO_PRONTO" in resposta.splitlines():
+            print("SPIKE pronto!")
+            return hub_usb
+
+        time.sleep(0.05)
+
+    hub_usb.close()
+    raise RuntimeError("SPIKE não confirmou a inicialização")
 
 def encerrar_spike(hub_usb):
+
+    if hub_usb is None:
+        return
+
     try:
         if hub_usb.is_open:
             hub_usb.write(b"PARAR\r\n")
             time.sleep(0.2)
-            hub_usb.write(b'\x03') # Para os motores imediatamente
-            time.sleep(0.2)
+
+    except serial.SerialException as erro:
+        print("Falha ao enviar PARAR:", erro)
+
+    finally:
+        if hub_usb.is_open:
             hub_usb.close()
-    except Exception:
-        pass
-    print("Conexão USB encerrada com segurança.")
+
+    print("Conexão USB encerrada.")

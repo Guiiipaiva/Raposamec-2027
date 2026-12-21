@@ -1,5 +1,8 @@
 import cv2
+
 from flask import Flask, Response
+
+from threading import Thread, Event, Condition
 
 from raspberry.visao.camera import (
     iniciar_camera,
@@ -22,12 +25,19 @@ from raspberry.comunicacao.comunicacao_rasp import conectar_spike, encerrar_spik
 
 app = Flask(__name__)
 
-#cria e cofigura a camera
-camera = iniciar_camera()
-spike = conectar_spike()
+parar = Event()
+condicao = Condition()
 
-def gerar_video():
-    while True:
+ultimo_frame = None
+numero_frame = 0
+
+#cria e cofigura a camera
+camera = None
+spike = None
+
+def processar_video():
+
+    while not parar.is_set():
 
         #captura a imagem
         frame = capturar_frame(camera)
@@ -44,11 +54,11 @@ def gerar_video():
 
         correcao = int(erroNormal * 100)
         mensagem = f"E {correcao}\r\n".encode("utf-8")
-        try:
-            spike.write(mensagem)
-        except KeyboardInterrupt:
-            print("Encerrado pelo usuário")
-            encerrar_spike(spike)
+        
+        if parar.is_set():
+            break
+
+        spike.write(mensagem)
             
         possuiInterseccao = interseccao(countPreto1, countPreto2)
 
@@ -61,8 +71,6 @@ def gerar_video():
             regioesVerdes,
             mascara
         )
-
-        print(ladosVerdes)
 
         for centroX, centroY, area in regioesVerdes:
             cv2.circle(
@@ -156,6 +164,53 @@ def gerar_video():
             + dados + b"\r\n"
         )
 
+
+def executar_controle():
+
+    global ultimo_frame, numero_frame
+
+    try:
+        for frame in processar_video():
+
+            with condicao:
+                ultimo_frame = frame
+                numero_frame += 1
+                condicao.notify_all()
+
+    except Exception as erro:
+        print("erro no processamento:", erro)
+
+    finally:
+        parar.set()
+
+        with condicao:
+            condicao.notify_all()
+
+        try:
+            encerrar_spike(spike)
+
+        finally:
+            encerrar_camera(camera)
+
+def gerar_video():
+
+    ultimo_numero = 0
+
+    while not parar.is_set():
+        with condicao:
+
+            condicao.wait_for(
+                lambda: numero_frame != ultimo_numero
+                or parar.is_set()
+            )
+
+            if parar.is_set():
+                return
+
+            frame = ultimo_frame
+            ultimo_numero = numero_frame
+
+        yield frame
 @app.route("/")
 def inicio():
     return """
@@ -176,7 +231,44 @@ def video():
     )
 
 if __name__ == "__main__":
+
+    thread_controle = None
+
     try:
-        app.run(host="0.0.0.0", port=8000, threaded=True)
+        camera = iniciar_camera()
+        spike = conectar_spike()
+
+        thread_controle = Thread(
+            target=executar_controle,
+            daemon=True
+        )
+
+        thread_controle.start()
+
+        app.run(
+            host="0.0.0.0",
+            port=8000,
+            threaded=True,
+            use_reloader=False
+        )
+
     finally:
-        encerrar_camera(camera)
+        parar.set()
+
+        with condicao:
+            condicao.notify_all()
+
+        if (thread_controle is not None
+                and thread_controle.ident is not None):
+
+            thread_controle.join(timeout=3)
+
+            if thread_controle.is_alive():
+                print("A thread não encerrou no prazo esperado")
+
+        else:
+            try:
+                encerrar_spike(spike)
+            finally:
+                if camera is not None:
+                    encerrar_camera(camera)
