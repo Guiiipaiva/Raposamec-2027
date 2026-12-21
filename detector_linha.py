@@ -87,8 +87,6 @@ def gerar_video():
             mascara
         )
 
-        print(ladosVerdes)
-
         # Desenha os centros das regiões verdes
         for centroX, centroY, area in regioesVerdes:
             cv2.circle(
@@ -119,37 +117,6 @@ def gerar_video():
         visualizacao[0:120, 480:640] = mascaraMini
 
         # ==========================================
-
-        # Mostra a quantidade de pixels pretos nas leituras
-        cv2.putText(
-            visualizacao, f"220: {countPreto1}",
-            (10, 90), cv2.FONT_HERSHEY_SIMPLEX,
-            0.5, (255, 255, 255), 2
-        )
-
-        cv2.putText(
-            visualizacao, f"235: {countPreto2}",
-            (10, 115), cv2.FONT_HERSHEY_SIMPLEX,
-            0.5, (255, 255, 255), 2
-        )
-
-        cv2.putText(
-            visualizacao, f"250: {countPreto3}",
-            (10, 140), cv2.FONT_HERSHEY_SIMPLEX,
-            0.5, (255, 255, 255), 2
-        )
-
-        cv2.putText(
-            visualizacao, f"265: {countPreto4}",
-            (10, 165), cv2.FONT_HERSHEY_SIMPLEX,
-            0.5, (255, 255, 255), 2
-        )
-
-        cv2.putText(
-            visualizacao, f"280: {countPreto5}",
-            (10, 190), cv2.FONT_HERSHEY_SIMPLEX,
-            0.5, (255, 255, 255), 2
-        )
 
         # Desenha as cinco linhas de leitura
         for y in [220, 235, 250, 265, 280]:

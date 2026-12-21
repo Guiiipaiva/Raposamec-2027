@@ -11,7 +11,7 @@ from hub import port, light_matrix, motion_sensor
 import motor_pair, runloop
 
 motor_pair.unpair(motor_pair.PAIR_1)
-motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
+motor_pair.pair(motor_pair.PAIR_1, port.B, port.A)
 
 poll_obj = uselect.poll()
 poll_obj.register(sys.stdin, uselect.POLLIN)
