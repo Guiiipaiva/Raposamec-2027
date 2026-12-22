@@ -5,6 +5,7 @@ import uselect
 from time import ticks_ms, ticks_diff
 from hub import port, light_matrix
 import motor_pair
+import distance_sensor
 import runloop
 
 motor_pair.unpair(motor_pair.PAIR_1)
@@ -92,9 +93,15 @@ async def main():
             # CONTROLE DOS MOTORES
             if comunicacao_ativa:
 
-                direcao = (
-                    max(-100, min(100, int(erro * KP))) * -1
-                )
+                distancia_frente = distance_sensor.distance(port.C)
+
+                if distancia_frente <= 50:
+                    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 720, -40, velocity=400) #teste para resolver obstaculo
+                    direcao = 0
+                elif :
+                    direcao = (
+                        max(-100, min(100, int(erro * KP))) * -1
+                    )
 
                 motor_pair.move(
                     motor_pair.PAIR_1,
